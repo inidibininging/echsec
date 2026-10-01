@@ -5,6 +5,7 @@
 #include "parser.h"
 #include "token_def.h"
 #include "types.h"
+#include "../net/udp_server.h"
 #include <limits.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -12,6 +13,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <pthread.h>
 #include<arpa/inet.h>
 #include<sys/socket.h>
 
@@ -445,7 +447,9 @@ void internal_print(const var_expr *expression, const var_expr *first_expression
                     SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
                     SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
                     SPACE_SIZE *arguments_count) {
+#if USE_PRINT_PREFIX 
   printf("%s", "ECHSEC: ");
+#endif 
   SPACE_SIZE expr_arg_c = 0;
   while (expr_arg_c != expression->value_ref_length) {
 
@@ -1124,10 +1128,10 @@ void internal_srv(const var_expr *expression, const var_expr *first_expression,
 		printf("Data: %s\n" , buf);
 		
 		//now reply the client with the same data
-		if (sendto(s, buf, recv_len, 0, (struct sockaddr*) &si_other, slen) == -1)
-		{
-			DIE("sendto()");
-		}
+//		if (sendto(s, buf, recv_len, 0, (struct sockaddr*) &si_other, slen) == -1)
+//		{
+//			DIE("sendto()");
+//		}
 	}
 
 	close(s);
@@ -1158,6 +1162,8 @@ void internal_function(const var_expr *expression, const var_expr *first_express
     internal_len(IFUNC_ARGS);
   } else if (strcmp(expression->name_ref.name, "srv") == 0) {
     internal_srv(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "listen_udp") == 0) {
+    internal_listen_udp(IFUNC_ARGS);
   } else {
     ERROS1("unsupported method call", expression->name_ref.name);
     DIE("crash >)");
@@ -1914,4 +1920,69 @@ void run(const char *start_function, const var_expr *expression,
     // -> means, next expr is a function
     // -> clear all variables associated with the scope
   }
+}
+
+void internal_listen_udp(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count) {
+  if (expression->value_ref_length != 2) {
+    printf("Error: listen_udp function has no 2 args (port, func)\n");
+    return;
+  }
+
+  // Arg 0: port
+  symbol *port_sym = parser_value_ref_copy(expression, 0, tokens, arguments, arguments_count);
+  uint16_t port = (uint16_t)atoi(port_sym->name);
+  free(port_sym->name);
+  free(port_sym);
+
+  // Arg 1: function name
+  symbol *fn_sym = parser_value_ref_copy(expression, 1, tokens, arguments, arguments_count);
+  char *fn_name = strdup(fn_sym->name);
+  free(fn_sym->name);
+  free(fn_sym);
+
+  server_args_t *args = malloc(sizeof(server_args_t));
+  args->port = port;
+  strncpy(args->function_name, fn_name, 63);
+  args->function_name[63] = '\0';
+  free(fn_name);
+
+  pthread_t tid;
+  if (pthread_create(&tid, NULL, start_udp_server, args) != 0) {
+    printf("Error: failed to create UDP server thread\n");
+  } else {
+    pthread_detach(tid);
+  }
+}
+
+void vm_execute_udp_callback(const char* function_name, const char* client_id, const char* message) {
+    extern var_expr *expressions;
+    extern SPACE_SIZE expressions_count;
+    extern var_mem *variables;
+    extern SPACE_SIZE *variables_count;
+    extern symbol *symbols;
+
+    SPACE_SIZE fidx = find_index_of_function_forward(function_name, expressions, expressions_count);
+    if (fidx == CALL_STACK_UNSET) {
+        printf("UDP Error: Function %s not found\n", function_name);
+        return;
+    }
+
+    var_expr *fn_expr = &expressions[fidx];
+    if (fn_expr->value_ref_length < 2) {
+        printf("UDP Error: Function %s must have at least 2 arguments\n", function_name);
+        return;
+    }
+
+    // Set Arg 0: client_id
+    char *arg0_name = symbols[fn_expr->value_ref_idx].name;
+    get_set_var_kv(arg0_name, client_id, T_STRING, fidx, &variables, variables_count);
+
+    // Set Arg 1: message
+    char *arg1_name = symbols[fn_expr->value_ref_idx + 1].name;
+    get_set_var_kv(arg1_name, message, T_STRING, fidx, &variables, variables_count);
+
+    printf("UDP Server: Triggered function %s with args [%s, %s]\n", function_name, client_id, message);
 }

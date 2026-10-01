@@ -1,0 +1,23 @@
+ff some_settings(change)
+  set str foo is 'foo.blablabla'
+  set str bar is 'bar.blabalbla'
+  if change eq '1'
+    set str foo is 'foo.changed' 
+  end
+
+ff some_func(a)
+  set str content is 'some_func called'
+  !print('content:', content, ' a: ',a)
+  set str a is content
+
+ff main(args) 
+  set str TRUE is '1'
+  set str FALSE is '0'
+  call some_settings(FALSE) 
+
+  set ref x is some_settings foo 
+  !print(x)
+
+  call some_settings(TRUE)
+  set ref x is some_settings foo
+  !print(x)

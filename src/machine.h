@@ -4,6 +4,11 @@
 #include "types.h"
 #define VAR_MEM_RESET USHRT_MAX
 
+void internal_listen_udp(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count);
+ 
 SPACE_SIZE find_index_of_var(
 		const char* name, 
 		SPACE_SIZE owner_idx, 

@@ -1,0 +1,22 @@
+
+ff other_func(a, b)
+  set str x is a
+  set str xLabel is 'x'
+  set str aLabel is 'a'
+  set str bLabel is 'b'
+  !print(xLabel)
+  !print(x)
+  !print(aLabel)
+  !print(a)
+  !print(bLabel)
+  !print(b)
+  call other_func(b, x)
+
+ff main(args)
+  set str a is 'XXXXXXXXX'
+  set str b is ' LOL LOL'
+  set str stash is 'a'
+  !print(a)
+  !print(b)
+  call while_eq(a, b, stash)
+

@@ -1,5 +1,6 @@
 build:
-	gcc -Wall -std=c99 -g ./src/*.c -o echsec && rm -Rf src/echsec.dSYM
+	gcc -Wall -std=c99 -g ./src/*.c -g ./net/*.c -o echsec && rm -Rf src/echsec.dSYM
+	
 run:
 	./echsec
 

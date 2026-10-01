@@ -17,7 +17,7 @@ ff main(args)
             back 'x asdgasdg'
         end
     end
-    now str lol is x
+    set str lol is x
 
 ff myFunctionB(someVar) 
     now str xxx is 'CaPtAiN Jack SPARROW'

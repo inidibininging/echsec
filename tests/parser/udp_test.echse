@@ -1,0 +1,17 @@
+ff somefunc(client_id, message)
+    !print('Received from ', client_id, ': ', message)
+    set str msg is 'hi from server'
+    !send_udp(8060, client_id, msg)
+    !listen_udp(8060, somefunc)
+
+ff main(mode)
+  set str is_client is mode
+  if args eq is_client
+    send_udp(port, 'hi from client')
+  endif
+  if args eq is_server
+    !listen_udp(8060, somefunc)
+    call main(mode)
+  endif
+
+

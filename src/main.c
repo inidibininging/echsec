@@ -74,6 +74,7 @@ SPACE_SIZE *arguments = NULL;
 // this is where variables will be stored
 var_mem *variables = NULL;
 
+
 // this is where the callstack is held
 SPACE_SIZE *callstack = NULL;
 
@@ -802,6 +803,7 @@ int MAIN_FUNC(int argc, char **argv)
 					DIE("failed trying to malloc args to args inside of the script.");					
 				}
 				strcpy((*variables).value, argv[ac]);
+        // FIX ME => possible strlen abuse
 				(*variables).value[strlen(argv[ac])] = '\0';
 				(*variables).scope_ref_idx = start_function->scope_ref - 1;
                 (*variables).type = T_ALNUM;

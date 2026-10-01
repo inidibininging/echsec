@@ -1,17 +1,23 @@
 ff
 main(args, a)
     call html(args)
-	set str haystack is 'hello x world'
+    call haystack_test() 
+
+ff haystack_test()
+    !print('HAYSTACK TEST')
+    set nr FALSE is 0
+    set nr TRUE is 1
+    set str haystack is 'hello x world'
     set str needle is 'world'    
     set str out_value is ' '
-    set nr FALSE is 0
-    call cut(haystack, needle, out_value, FALSE)
+    call cut(haystack, needle, out_value, TRUE)
 
     set ref out_value is cut out
     !print('...aaand the winner is:', out_value)
 
 ff
 html(my_content)
+    !print ('HTML TEST')
     !print('<html>',
         '<script>alert("', my_content ,'");</script>',
         '</html>')
