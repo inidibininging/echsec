@@ -1,0 +1,3 @@
+ff main(args)
+  set str test_file is 'nothings changed'
+  !print_append_file('test_file.echse', 'ff main(args) set str test_file is args !print(test_file)')

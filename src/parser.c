@@ -54,6 +54,7 @@ void print_op_types() {
 	DBUGI1("P_INTERNAL", P_INTERNAL);
 	DBUGI1("P_IF", P_IF);
 	DBUGI1("P_IF_EQ", P_IF_EQ);
+	DBUGI1("P_IF_NEQ", P_IF_NEQ);
 	DBUGI1("P_IF_CONTAINS", P_IF_CONTAINS);
 	DBUGI1("P_ENDIF", P_ENDIF);
 	DBUGI1("P_RETURN", P_RETURN);
@@ -102,6 +103,7 @@ void parser_print_op_type(const var_expr* expression) {
 	if(expression->operation_type == P_INTERNAL){ DBUGS1(opType, "P_INTERNAL"); }
 	if(expression->operation_type == P_IF){ DBUGS1(opType, "P_IF"); }
 	if(expression->operation_type == P_IF_EQ){ DBUGS1(opType, "P_IF_EQ"); }
+	if(expression->operation_type == P_IF_NEQ){ DBUGS1(opType, "P_IF_NEQ"); }
 	if(expression->operation_type == P_IF_CONTAINS){ DBUGS1(opType, "P_IF_CONTAINS"); }
 	if(expression->operation_type == P_ENDIF){ DBUGS1(opType, "P_ENDIF"); }
 	if(expression->operation_type == P_RETURN){ DBUGS1(opType, "P_RETURN"); }
@@ -360,7 +362,7 @@ void parser_emit_reconstruct(const var_expr *expression,
     printf("%s ", RETURN_IDENTIFIER);
   }
 
-  if (expression->operation_type == P_IF_EQ)
+  if (expression->operation_type == P_IF_EQ || expression->operation_type == P_IF_NEQ)
   {
     printf("%s", "if");
 
@@ -378,6 +380,11 @@ void parser_emit_reconstruct(const var_expr *expression,
     {
       printf(" %s ", EQ_IDENTIFIER);
     }
+    if (expression->operation_type == P_IF_NEQ)
+    {
+      printf(" %s ", NEQ_IDENTIFIER);
+    }
+
     if (expression->operation_type == P_IF_CONTAINS)
     {
       printf(" %s ", CONTAINS_IDENTIFIER);
@@ -1374,6 +1381,7 @@ int8_t on_parse_set_tag_scope(
 		}
 		if(expression->operation_type == P_IF_EQ || 
 		  expression->operation_type == P_IF_CONTAINS || 
+		  expression->operation_type == P_IF_NEQ || 
 		  expression->operation_type == P_FUNCTION) {
 		  owner -= 1;
 		}
@@ -1982,11 +1990,11 @@ int8_t on_parse_if_declaration(
     return FUNC_OK;
   }
 
-  if ((token->type == T_EQ_IDENTIFIER || token->type == T_CONTAINS_IDENTIFIER) &&
+  if ((token->type == T_EQ_IDENTIFIER || token->type == T_NEQ_IDENTIFIER || token->type == T_CONTAINS_IDENTIFIER) &&
       *state != await_assign_type)
   {
     BACKTRACE_PRINT
-    DIE("Syntax error. Parser is awaiting an equal or contains operator");
+    DIE("Syntax error. Parser is awaiting an equal, not equal or contains operator");
     return FUNC_NOT_OK;
   }
 
@@ -1998,6 +2006,16 @@ int8_t on_parse_if_declaration(
     DBUG("if statement found \"eq\" identifier. looking now for either an id or string");
     return FUNC_OK;
   }
+  
+  if (token->type == T_NEQ_IDENTIFIER &&
+      *state == await_assign_type)
+  {
+    *state = await_variable_or_string;
+    expression->operation_type = P_IF_NEQ;
+    DBUG("if statement found \"neq\" identifier. looking now for either an id or string");
+    return FUNC_OK;
+  }
+
 
   if (token->type == T_CONTAINS_IDENTIFIER &&
       *state == await_assign_type)
@@ -2035,6 +2053,7 @@ int8_t on_parse_if_declaration(
   // this will fall away because we dont have anything here that says "hey. this lex is a string". Should change later on or by the self-written parser
   if (expression->operation_type != P_IF_CONTAINS &&
           expression->operation_type != P_IF_EQ &&
+          expression->operation_type != P_IF_NEQ &&
       *state != await_variable_or_string)
   {
     BACKTRACE_PRINT

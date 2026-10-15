@@ -36,9 +36,11 @@ uint8_t callstack_binit = 0;
 #define MAX_IFS USHRT_MAX - 1
 
 void machine_print_vars(var_mem **variable_storage,
-                        SPACE_SIZE variable_storage_count) {
+                        SPACE_SIZE variable_storage_count,
+                        const var_expr *first_expression) {
   HLINE_DFUNC_START
-#if MODE == DEBUG_MODE
+// not anymore restrictions since it can be called from the language itself
+         //#if MODE == DEBUG_MODE
   printf("%s ------------------------ \n %s", KWHT, KNRM);
   printf("%s | owner | owner (+1) | name | value | \n %s", KWHT, KNRM);
   printf("%s ------------------------ \n %s", KWHT, KNRM);
@@ -51,9 +53,55 @@ void machine_print_vars(var_mem **variable_storage,
            KNRM);
   }
   printf("%s ------------------------ \n %s", KWHT, KNRM);
+//#if EMIT_MACHINE
+//    machine_csv_vars(variable_storage, variable_storage_count, first_expression);
+//#endif
+//#endif
+  HLINE_DFUNC_END
+}
+
+void machine_csv_vars(var_mem **variable_storage,
+                        SPACE_SIZE variable_storage_count,
+                        const var_expr *first_expression) {
+  HLINE_DFUNC_START
+#if MODE == DEBUG_MODE
+  FILE * csv = fopen("machine_csv_vars.csv", "a");
+  if (csv == NULL) {
+      HLINE_DFUNC_END
+      return;
+  }
+
+  time_t t = time(NULL);
+  struct tm *loct = localtime(&t);
+  const char* time_format = "%d/%m/%Y %H:%M:%S";
+  char time_s[40];
+  strftime(time_s, sizeof(time_s), time_format, loct);
+
+  for (SPACE_SIZE vsidx = 0; vsidx < variable_storage_count; vsidx++) {
+            const char *owner_name = "unknown";
+            SPACE_SIZE scope_idx = (*variable_storage)[vsidx].scope_ref_idx;
+            
+            if (scope_idx < USHRT_MAX) {
+                if (first_expression && first_expression[scope_idx].name_ref.name) {
+                    owner_name = first_expression[scope_idx].name_ref.name;
+                }
+            }
+
+            fprintf(csv, "%d;%d;%s;%s;%s;%s\n",
+              scope_idx,
+              scope_idx + 1,
+              owner_name,
+              (*variable_storage)[vsidx].name,
+              (*variable_storage)[vsidx].value,
+              time_s
+            );
+  }
+  fclose(csv);
 #endif
   HLINE_DFUNC_END
 }
+
+
 
 void callstack_init(SPACE_SIZE **callstack,
                      const SPACE_SIZE *max_callstack) {
@@ -1138,6 +1186,120 @@ void internal_srv(const var_expr *expression, const var_expr *first_expression,
   DIE("internal srv not implemented yet"); 
 }
 
+void internal_print_vars(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count) {
+  HLINE_DFUNC_START
+  machine_print_vars(variables, *variables_count, first_expression);
+  HLINE_DFUNC_END
+}
+
+void internal_dump_vars_csv(const var_expr *expression, const var_expr *first_expression,
+                              SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                              SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                              SPACE_SIZE *arguments_count) {
+  HLINE_DFUNC_START
+  machine_csv_vars(variables, *variables_count, first_expression);
+  HLINE_DFUNC_END
+}
+
+void internal_print_append_file(const var_expr *expression, const var_expr *first_expression,
+                               SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                               SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                               SPACE_SIZE *arguments_count) {
+  HLINE_DFUNC_START
+  
+  symbol *file_sym = parser_value_ref_copy(expression, 0, tokens, arguments, arguments_count);
+  symbol *text_sym = parser_value_ref_copy(expression, 1, tokens, arguments, arguments_count);
+  
+  if (file_sym && text_sym) {
+    FILE *f = fopen(file_sym->name, "a");
+    if (f) {
+      fprintf(f, "%s", text_sym->name);
+      fclose(f);
+    } else {
+      DIE("Could not open file for appending");
+    }
+  }
+  
+  free(file_sym->name); 
+  free(file_sym);
+  free(text_sym->name); 
+  free(text_sym);
+  HLINE_DFUNC_END
+}
+
+void internal_print_truncate_file(const var_expr *expression, const var_expr *first_expression,
+                                 SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                                 SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                                 SPACE_SIZE *arguments_count) {
+  HLINE_DFUNC_START
+  
+  symbol *file_sym = parser_value_ref_copy(expression, 0, tokens, arguments, arguments_count);
+  symbol *text_sym = parser_value_ref_copy(expression, 1, tokens, arguments, arguments_count);
+  
+  if (file_sym && text_sym) {
+    FILE *f = fopen(file_sym->name, "w");
+    if (f) {
+      fprintf(f, "%s", text_sym->name);
+      fclose(f);
+    } else {
+      DIE("Could not open file for truncating");
+    }
+  }
+  
+  free(file_sym->name); free(file_sym);
+  free(text_sym->name); free(text_sym);
+  HLINE_DFUNC_END
+}
+
+void internal_read_file(const var_expr *expression, const var_expr *first_expression,
+                        SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                        SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                        SPACE_SIZE *arguments_count) {
+  HLINE_DFUNC_START
+  
+  symbol *file_sym = parser_value_ref_copy(expression, 0, tokens, arguments, arguments_count);
+  symbol *out_var_sym = parser_value_ref_copy(expression, 1, tokens, arguments, arguments_count);
+  
+  if (file_sym && out_var_sym) {
+    FILE *f = fopen(file_sym->name, "r");
+    if (f) {
+      fseek(f, 0, SEEK_END);
+      long length = ftell(f);
+      fseek(f, 0, SEEK_SET);
+      
+      char *buffer = malloc(length + 1);
+      if (buffer) {
+        fread(buffer, 1, length, f);
+        buffer[length] = '\0';
+        
+        // Find variable to store result
+        SPACE_SIZE fn_seek_idx = get_scope_ref_idx(expr_idx, first_expression);
+        SPACE_SIZE var_idx = find_index_of_var(out_var_sym->name, fn_seek_idx, variables, variables_count);
+        
+        if (var_idx != VAR_MEM_RESET) {
+          free((*variables)[var_idx].value);
+          (*variables)[var_idx].value = buffer;
+        } else {
+          // If not found, we could create it or die. User said it's a variable provided.
+          DIE("Target variable for read_file not found");
+        }
+      } else {
+        DIE("Memory allocation failed for file buffer");
+      }
+      fclose(f);
+    } else {
+      DIE("Could not open file for reading");
+    }
+  }
+  
+  free(file_sym->name); free(file_sym);
+  free(out_var_sym->name); free(out_var_sym);
+  HLINE_DFUNC_END
+}
+
 void internal_function(const var_expr *expression, const var_expr *first_expression,
                        SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
                        SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
@@ -1150,20 +1312,45 @@ void internal_function(const var_expr *expression, const var_expr *first_express
     internal_print(IFUNC_ARGS);
   } else if (strcmp(expression->name_ref.name, "add") == 0) {
     internal_add(IFUNC_ARGS);
-  } else if (strcmp(expression->name_ref.name, "sub") == 0) {
-    internal_sub(IFUNC_ARGS);
-  } else if (strcmp(expression->name_ref.name, "pos") == 0) {
-    internal_pos(IFUNC_ARGS);
-  } else if (strcmp(expression->name_ref.name, "insert") == 0) {
+  } else if (strcmp(expression->name_ref.name, "len") == 0) {
+    internal_len(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "len") == 0) {
+    internal_len(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "print_vars") == 0) {
+    internal_print_vars(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "dump_vars_csv") == 0) {
+    internal_dump_vars_csv(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "print_append_file") == 0) {
+    internal_print_append_file(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "print_truncate_file") == 0) {
+    internal_print_truncate_file(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "read_file") == 0) {
+    internal_read_file(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "srv") == 0) {
+    internal_srv(IFUNC_ARGS);
+  }
+    else if (strcmp(expression->name_ref.name, "insert") == 0) {
     internal_insert(IFUNC_ARGS);
   } else if (strcmp(expression->name_ref.name, "substr") == 0) {
     internal_substr(IFUNC_ARGS);
   } else if (strcmp(expression->name_ref.name, "len") == 0) {
     internal_len(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "dump_vars_csv") == 0) {
+    internal_dump_vars_csv(IFUNC_ARGS);
   } else if (strcmp(expression->name_ref.name, "srv") == 0) {
     internal_srv(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "insert") == 0) {
+    internal_insert(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "substr") == 0) {
+    internal_substr(IFUNC_ARGS);
   } else if (strcmp(expression->name_ref.name, "listen_udp") == 0) {
     internal_listen_udp(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "receive_udp") == 0) {
+    internal_receive_udp(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "send_udp") == 0) {
+    internal_send_udp(IFUNC_ARGS);
+  } else if (strcmp(expression->name_ref.name, "close_udp") == 0) {
+    internal_close_udp(IFUNC_ARGS);
   } else {
     ERROS1("unsupported method call", expression->name_ref.name);
     DIE("crash >)");
@@ -1535,9 +1722,17 @@ uint8_t if_is_true(const var_expr *if_eq, symbol *tokens, SPACE_SIZE **arguments
       right_side_val = right_side->name;
     }
     //use either strcmp or strstr, depending on operator
-    SPACE_SIZE resultcmp = if_eq->operation_type == P_IF_EQ ?
-        (strcmp(left_side_val, right_side_val) == 0 ? FUNC_OK : FUNC_NOT_OK) :
-        contains_str(left_side_val, right_side_val);
+
+    SPACE_SIZE resultcmp = FUNC_NOT_OK;
+
+    // read the name of the function
+    if(if_eq->operation_type == P_IF_EQ || if_eq->operation_type == P_IF_NEQ) {
+      resultcmp = strcmp(left_side_val, right_side_val) == 0 ?  FUNC_OK : FUNC_NOT_OK;
+    }
+    if(if_eq->operation_type == P_IF_CONTAINS) {
+      resultcmp = contains_str(left_side_val, right_side_val);
+    }
+
     //DBUGI1("if eq is contains", if_eq->operation_type == P_IF_CONTAINS);
     SPACE_SIZE result = resultcmp; //== 0 ? FUNC_OK : FUNC_NOT_OK;
     free(left_side->name);
@@ -1628,7 +1823,7 @@ void run(const char *start_function, const var_expr *expression,
       // SEE CODE BELOW!!!! ITS THE SAME!!!!
       parser_emit(expr, tokens, arguments, arguments_count);
 
-      machine_print_vars(variables, *variables_count);
+      //machine_print_vars(variables, *variables_count, first_expression);
 
       if (expr->operation_type == P_SET_REF) {
 
@@ -1756,44 +1951,51 @@ void run(const char *start_function, const var_expr *expression,
         free(str_or_var);
       }
       
-      if (expr->operation_type == P_IF_EQ || expr->operation_type == P_IF_CONTAINS) {
+
+      if (expr->operation_type == P_IF_EQ || expr->operation_type == P_IF_CONTAINS || expr->operation_type == P_IF_NEQ) {
         SPACE_SIZE fn_seek_idx = get_scope_ref_idx(expr_idx, first_expression);
         SPACE_SIZE stmt_is_true = if_is_true(expr, tokens, arguments, arguments_count, variables,
                        *variables_count, expr_idx, fn_seek_idx);        
         if (stmt_is_true == FUNC_OK) {
           DBUG("statement is true");
         } else {
-          // go out of if scope
-          DBUG("statement is not true. jumping out of an eastern factory "
-               "window");
-          // jump to end if
-          // look for next end if
-          SPACE_SIZE ifs = 0;
-          SPACE_SIZE endifs = 0;
-          do {
-            parser_emit(expr, tokens, arguments, arguments_count);
-            if (first_expression[expr_idx].operation_type == P_IF_EQ || first_expression[expr_idx].operation_type == P_IF_CONTAINS)  {
-              ifs++;
-            }
-            if (first_expression[expr_idx].operation_type == P_ENDIF) {
-              endifs++;
-            }
+          if (expr->operation_type == P_IF_NEQ && stmt_is_true == FUNC_NOT_OK) {
+            DBUG("statement is false, so it's true ^^ LOL");
+          }
+          else {
 
-            if (ifs == endifs) {
-              ifs = 0;
-              endifs = 0;
-              break;
-            } else {
-              if ((expression_count - 1) - expr_idx <= 0) {
-                DIE("you died. ifs and end-ifs don't match and you reached "
-                    "the "
-                    "last expression");
+            // go out of if scope
+            DBUG("statement is not true. jumping out of an eastern factory "
+                 "window");
+            // jump to end if
+            // look for next end if
+            SPACE_SIZE ifs = 0;
+            SPACE_SIZE endifs = 0;
+            do {
+              parser_emit(expr, tokens, arguments, arguments_count);
+              if (first_expression[expr_idx].operation_type == P_IF_EQ || first_expression[expr_idx].operation_type == P_IF_NEQ || first_expression[expr_idx].operation_type == P_IF_CONTAINS)  {
+                ifs++;
               }
-            }
-
-            expr++;
-            expr_idx += 1;
-          } while (endifs <= MAX_IFS && (endifs > 0 || ifs > 0));
+              if (first_expression[expr_idx].operation_type == P_ENDIF) {
+                endifs++;
+              }
+  
+              if (ifs == endifs) {
+                ifs = 0;
+                endifs = 0;
+                break;
+              } else {
+                if ((expression_count - 1) - expr_idx <= 0) {
+                  DIE("you died. ifs and end-ifs don't match and you reached "
+                      "the "
+                      "last expression");
+                }
+              }
+  
+              expr++;
+              expr_idx += 1;
+            } while (endifs <= MAX_IFS && (endifs > 0 || ifs > 0));
+          }
         }
       }
 
@@ -1902,7 +2104,7 @@ void run(const char *start_function, const var_expr *expression,
 
           expr_arg_c++;
         }
-        machine_print_vars(variables, *variables_count);
+        //machine_print_vars(variables, *variables_count, first_expression);
         DBUGS1("pushing to callstack", expr->name_ref.name);
         callstack_push(expr->name_ref.name, first_expression, expression_count,
                         callstack, callstack_count, max_callstack);
@@ -1915,45 +2117,10 @@ void run(const char *start_function, const var_expr *expression,
       expr_idx += 1;
       expr++;
     }
-    machine_print_vars(variables, *variables_count);
+    //machine_print_vars(variables, *variables_count, first_expression);
     // TODO: check if expr is p_function
     // -> means, next expr is a function
     // -> clear all variables associated with the scope
-  }
-}
-
-void internal_listen_udp(const var_expr *expression, const var_expr *first_expression,
-                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
-                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
-                           SPACE_SIZE *arguments_count) {
-  if (expression->value_ref_length != 2) {
-    printf("Error: listen_udp function has no 2 args (port, func)\n");
-    return;
-  }
-
-  // Arg 0: port
-  symbol *port_sym = parser_value_ref_copy(expression, 0, tokens, arguments, arguments_count);
-  uint16_t port = (uint16_t)atoi(port_sym->name);
-  free(port_sym->name);
-  free(port_sym);
-
-  // Arg 1: function name
-  symbol *fn_sym = parser_value_ref_copy(expression, 1, tokens, arguments, arguments_count);
-  char *fn_name = strdup(fn_sym->name);
-  free(fn_sym->name);
-  free(fn_sym);
-
-  server_args_t *args = malloc(sizeof(server_args_t));
-  args->port = port;
-  strncpy(args->function_name, fn_name, 63);
-  args->function_name[63] = '\0';
-  free(fn_name);
-
-  pthread_t tid;
-  if (pthread_create(&tid, NULL, start_udp_server, args) != 0) {
-    printf("Error: failed to create UDP server thread\n");
-  } else {
-    pthread_detach(tid);
   }
 }
 

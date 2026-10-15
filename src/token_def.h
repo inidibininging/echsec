@@ -24,6 +24,7 @@
 #define IF_IDENTIFIER "if"
 #define ENDIF_IDENTIFIER "end"
 #define EQ_IDENTIFIER "eq"
+#define NEQ_IDENTIFIER "neq"
 #define CONTAINS_IDENTIFIER "contains"
 
 // not implemented
@@ -62,13 +63,14 @@
 #define T_FUNCTION T_ALNUM
 #define T_ARGUMENT_IDENTIFIER 21
 #define T_EQ_IDENTIFIER 22
-#define T_CONTAINS_IDENTIFIER 23
-#define T_STRING 24
-#define T_NR_OP_ADD 25
-#define T_NR_OP_SUB 26
-#define T_NR_OP_MUL 27
-#define T_NR_OP_DIV 28
-#define T_NR_OP_MOD 29
+#define T_NEQ_IDENTIFIER 23
+#define T_CONTAINS_IDENTIFIER 24
+#define T_STRING 25
+#define T_NR_OP_ADD 26
+#define T_NR_OP_SUB 27
+#define T_NR_OP_MUL 28
+#define T_NR_OP_DIV 29
+#define T_NR_OP_MOD 30
 // #define T_NR_ID 30
 
 //defines the max size of any identifier

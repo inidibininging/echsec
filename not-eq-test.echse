@@ -1,0 +1,8 @@
+ff main(args)
+  set str a is 'HELLO'
+  set str b is 'WORLD'
+  
+  if a neq b
+    !print(a)
+    !print_vars()
+  end

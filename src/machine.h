@@ -8,6 +8,22 @@ void internal_listen_udp(const var_expr *expression, const var_expr *first_expre
                            SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
                            SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
                            SPACE_SIZE *arguments_count);
+void internal_connect_udp(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count);
+void internal_receive_udp(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count);
+void internal_send_udp(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count);
+void internal_close_udp(const var_expr *expression, const var_expr *first_expression,
+                           SPACE_SIZE expr_idx, symbol *tokens, var_mem **variables,
+                           SPACE_SIZE *variables_count, SPACE_SIZE **arguments,
+                           SPACE_SIZE *arguments_count);
  
 SPACE_SIZE find_index_of_var(
 		const char* name, 

@@ -35,8 +35,9 @@
 #define P_IF 7
 #define P_IF_EQ 8
 #define P_IF_CONTAINS 9
-#define P_ENDIF 10
-#define P_RETURN 11
+#define P_IF_NEQ 10
+#define P_ENDIF 11
+#define P_RETURN 12
 
 // these are the args for the parse function applications
 // used because of laziness, same as above (PARSE_FN_ARGS)

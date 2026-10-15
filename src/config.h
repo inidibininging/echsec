@@ -17,7 +17,7 @@
 #define MAIN_MODE_REAL 0
 #define MAIN_MODE_TEST 1
 #define MAIN_MODE MAIN_MODE_REAL
-#define DEBUG_LEX 0
+#define DEBUG_LEX 1
 #define DEBUG_PARSER 1
 #define DEBUG_SYMBOL_FNS 0
 #define DEBUG_MACHINE 1
@@ -25,6 +25,7 @@
 
 #define EMIT_TOKEN 0
 #define EMIT_JSON 0
+#define EMIT_MACHINE 0
 #define MODE WARN_MODE
 #define USE_WASM 0
 

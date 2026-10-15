@@ -223,7 +223,7 @@ int8_t lex_find_multi_token(const char *possible_token)
 
 	TOKEN_CHECK(STRING_TYPE, possible_token);
 	
-    TOKEN_CHECK(NR_TYPE, possible_token);
+  TOKEN_CHECK(NR_TYPE, possible_token);
 
 	TOKEN_CHECK(REF_TYPE, possible_token);
 
@@ -231,11 +231,13 @@ int8_t lex_find_multi_token(const char *possible_token)
 
 	TOKEN_CHECK(IF_IDENTIFIER, possible_token);
 
-    TOKEN_CHECK(CONTAINS_IDENTIFIER, possible_token);
+  TOKEN_CHECK(CONTAINS_IDENTIFIER, possible_token);
 
 	TOKEN_CHECK(ENDIF_IDENTIFIER, possible_token);
 
 	TOKEN_CHECK(EQ_IDENTIFIER, possible_token);
+
+	TOKEN_CHECK(NEQ_IDENTIFIER, possible_token);
 
 	TOKEN_CHECK(RETURN_IDENTIFIER, possible_token);
 

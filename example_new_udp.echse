@@ -1,0 +1,16 @@
+ff main(args)
+
+  set nr incoming_socket is 0
+  set nr port is 8990
+  !print('setting up udp. code blocked until something is connected')
+  !listen_udp(port, incoming_socket)
+  set nr _ is 0
+  call main(_)
+  set str client_message is 'NOTHING_YET'
+  !receive_udp(incoming_socket, client_message)
+
+  set str my_message is 'HI CLIENT!'
+  !print('client sent:', client_message)
+  !send_udp(incoming_socket, my_message)
+
+  !close_udp(incoming_socket)

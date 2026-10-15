@@ -20,4 +20,5 @@ ff main(args)
 
   call some_settings(TRUE)
   set ref x is some_settings foo
-  !print(x)
+  set str y is x
+  !print(y)
